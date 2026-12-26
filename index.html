@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>JARVIS — Assistente pessoal</title>
+<style>
+:root{--bg:#050b14;--panel:#0b1726;--line:#183653;--blue:#35baff;--cyan:#7ceaff;--muted:#91a8bc;--text:#eaf7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#102c49 0%,#07111f 42%,#03070d 100%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;min-height:100vh}
+.wrap{max-width:900px;margin:auto;padding:22px 16px 30px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{letter-spacing:.28em;font-weight:800;color:#dff7ff}.status{font-size:12px;color:#83dfff;border:1px solid #1d5473;border-radius:99px;padding:7px 11px}
+.hero{text-align:center;padding:30px 0 22px}.orb{width:142px;height:142px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#1b5c83 0%,#0d2844 42%,#07111f 70%);box-shadow:0 0 28px #168ac966,inset 0 0 25px #39caff44;border:1px solid #48caff88}
+.orb:before,.orb:after{content:"";position:absolute;border:1px solid #42caff88;border-radius:50%;inset:-9px;animation:pulse 3s infinite}.orb:after{inset:-18px;opacity:.35;animation-delay:1.2s}
+.orb span{font-size:40px;color:#b8f2ff;text-shadow:0 0 18px #4acbff}
+@keyframes pulse{50%{transform:scale(1.07);opacity:.25}}
+h1{font-size:clamp(26px,6vw,38px);margin:0;letter-spacing:.12em} .sub{color:var(--muted);margin:8px 0 0;font-size:14px}
+.card{background:#091625d9;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px #0005;overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:13px;border-bottom:1px solid var(--line)}
+select,button,textarea{font:inherit}select{background:#0c2033;color:var(--text);border:1px solid #28506d;border-radius:10px;padding:10px;min-width:0}
+label{font-size:12px;color:var(--muted)}.voice{display:flex;align-items:center;gap:8px;flex:1;min-width:200px}
+.chat{height:min(43vh,420px);min-height:260px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;padding:12px 14px;border-radius:14px;line-height:1.45;font-size:14px;white-space:pre-wrap}
+.bot{align-self:flex-start;background:#10263b;border:1px solid #1b4563}.user{align-self:flex-end;background:#123c59;border:1px solid #2879a5}
+.small{font-size:11px;color:var(--muted);margin-top:5px}
+.composer{padding:13px;border-top:1px solid var(--line);display:flex;gap:9px;align-items:end}
+textarea{resize:vertical;min-height:46px;max-height:120px;flex:1;background:#071321;color:var(--text);border:1px solid #25445d;border-radius:12px;padding:12px;outline:none}
+button{border:1px solid #2a8fbd;background:linear-gradient(135deg,#12628a,#103653);color:white;border-radius:12px;padding:11px 14px;cursor:pointer;font-weight:650}
+button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}.mic{background:#10263b;border-color:#32617e}.foot{font-size:12px;color:#8299ad;line-height:1.5;margin:14px 3px}.warn{color:#ffd68a}.actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.wrap{padding:16px 11px}.toolbar{align-items:stretch}.voice{width:100%}.chat{height:48vh}.msg{max-width:94%}.composer{gap:6px}.composer button{padding:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="brand">JARVIS <span style="color:#55caff">/</span> PERSONAL AI</div><div class="status" id="status">● INTERFACE ONLINE</div></header>
+  <section class="hero">
+    <div class="orb"><span>✦</span></div>
+    <h1>OLÁ, SOU O JARVIS</h1>
+    <p class="sub">Seu assistente pessoal — primeira versão de demonstração</p>
+  </section>
+  <main class="card">
+    <div class="toolbar">
+      <div class="voice"><label for="voices">VOZ</label><select id="voices" aria-label="Escolher voz"><option>Carregando vozes…</option></select></div>
+      <div class="actions"><button class="mic" id="mic">🎙 Falar</button><button class="mic" id="stop">Parar voz</button></div>
+    </div>
+    <div class="chat" id="chat" aria-live="polite">
+      <div class="msg bot">Olá! Sou o JARVIS. Esta é minha interface inicial. Você pode digitar ou testar o reconhecimento de voz, se o navegador oferecer suporte.</div>
+    </div>
+    <div class="composer">
+      <textarea id="prompt" placeholder="Digite sua mensagem para o JARVIS…" rows="1"></textarea>
+      <button id="send">Enviar</button>
+    </div>
+  </main>
+  <p class="foot"><span class="warn">Aviso:</span> esta primeira versão é uma interface funcional de demonstração. A conversa ainda não está conectada a um modelo de IA; para isso, será necessário configurar um servidor seguro. Não coloque chaves privadas/API neste arquivo.</p>
+  <p class="foot">Dica: no Android, abra no Chrome. A disponibilidade de microfone e vozes depende do navegador, das permissões e dos idiomas instalados no aparelho.</p>
+</div>
+<script>
+const chat=document.getElementById('chat'), input=document.getElementById('prompt'), send=document.getElementById('send');
+const voiceSelect=document.getElementById('voices'), statusEl=document.getElementById('status');
+let voices=[], recognition=null;
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function loadVoices(){
+  if(!('speechSynthesis' in window)){voiceSelect.innerHTML='<option>Voz não suportada</option>';return}
+  voices=speechSynthesis.getVoices();
+  const pt=voices.filter(v=>v.lang.toLowerCase().startsWith('pt'));
+  const list=pt.length?pt:voices;
+  voiceSelect.innerHTML='';
+  if(!list.length){voiceSelect.innerHTML='<option>Vozes indisponíveis</option>';return}
+  list.forEach((v)=>{const o=document.createElement('option');o.value=voices.indexOf(v);o.textContent=v.name+' — '+v.lang;voiceSelect.appendChild(o)});
+}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(text){
+  if(!('speechSynthesis' in window)){add('Seu navegador não oferece síntese de voz.','bot');return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';
+  const v=voices[Number(voiceSelect.value)];if(v)u.voice=v;speechSynthesis.speak(u);
+}
+function reply(text){
+  const t=text.toLowerCase();
+  if(/^(oi|olá|ola|e aí|eai)/.test(t)) return 'Olá! Estou pronto para ajudar. Quando conectarmos o motor de IA, vou conseguir conversar de forma muito mais completa.';
+  if(t.includes('seu nome')) return 'Meu nome é JARVIS, seu assistente pessoal em desenvolvimento.';
+  if(t.includes('hora')) return 'A hora exibida pelo seu aparelho é '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
+  if(t.includes('data')||t.includes('dia é')) return 'Hoje é '+new Date().toLocaleDateString('pt-BR',{dateStyle:'full'})+'.';
+  return 'Recebi sua mensagem: "'+text+'". Minha interface está funcionando, mas ainda falta conectar um serviço de IA para gerar respostas inteligentes. O próximo passo é configurar esse servidor com segurança.';
+}
+function submit(){
+ const text=input.value.trim();if(!text)return;add(text,'user');input.value='';
+ const answer=reply(text);add(answer,'bot');
+}
+send.addEventListener('click',submit);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}});
+document.getElementById('stop').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel()};
+document.getElementById('mic').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){add('Reconhecimento de voz não disponível neste navegador. Tente o Chrome e confira a permissão do microfone.','bot');return}
+ if(recognition){recognition.stop();recognition=null}
+ recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;
+ statusEl.textContent='● OUVINDO…';
+ recognition.onresult=e=>{input.value=e.results[0][0].transcript;statusEl.textContent='● INTERFACE ONLINE';submit()};
+ recognition.onerror=e=>{statusEl.textContent='● INTERFACE ONLINE';add('Não consegui acessar o microfone: '+e.error+'. Verifique as permissões do navegador.','bot')};
+ recognition.onend=()=>{statusEl.textContent='● INTERFACE ONLINE';recognition=null};
+ try{recognition.start()}catch(e){statusEl.textContent='● INTERFACE ONLINE';add('Não foi possível iniciar o microfone. Tente novamente.','bot')}
+};
+</script>
+</body>
+</html>
